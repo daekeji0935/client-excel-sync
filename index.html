@@ -213,8 +213,7 @@ async function loadReleases() {
     document.getElementById('relCount').innerText = assets.length;
     if (!assets.length) { box.innerHTML = '<div class="empty">📭 暂无大型安装包</div>'; return; }
     box.innerHTML = assets.map(a => {
-      const safeName = a.name.replace(/'/g, "\\'");
-      return '<div class="file-item"><div style="display:flex;align-items:center;gap:12px;overflow:hidden"><div style="font-size:24px">🗜️</div><div><div class="file-name">' + a.name + '</div><div class="file-meta">大小：' + formatSize(a.size) + ' · 专属通道高速下载</div></div></div><div class="file-actions"><button class="btn-dl" onclick="downloadRelease(\'' + a.url + '\', \'' + safeName + '\')">⬇️ 高速下载</button></div></div>';
+      return '<div class="file-item"><div style="display:flex;align-items:center;gap:12px;overflow:hidden"><div style="font-size:24px">🗜️</div><div><div class="file-name">' + a.name + '</div><div class="file-meta">大小：' + formatSize(a.size) + ' · 原生直链高速下载</div></div></div><div class="file-actions"><a class="btn-dl" href="' + a.browser_download_url + '" target="_blank">⬇️ 高速下载</a></div></div>';
     }).join('');
   } catch (e) { box.innerHTML = '<div class="empty" style="color:#cf222e">❌ 获取大文件失败（' + e.message + '）</div>'; }
 }
@@ -255,18 +254,6 @@ async function downloadOne(enc) {
     setTimeout(() => setProgress(null), 1200);
     show('✅ 下载已完成：' + name, 'ok');
   } catch (e) { setProgress(null); show('❌ 下载失败：' + e.message, 'err'); }
-}
-
-async function downloadRelease(apiUrl, fileName) {
-  show('⏳ 正在下载大文件: ' + fileName + ' ...', 'wait');
-  try {
-    const blob = await downloadWithProgress(apiUrl, { 'Authorization': 'Bearer ' + CFG.t, 'Accept': 'application/octet-stream' }, 'blob', '正在高速下载大文件：' + fileName);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = url; a.download = fileName; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
-    setTimeout(() => setProgress(null), 1200);
-    show('✅ 大文件下载完成：' + fileName, 'ok');
-  } catch (e) { setProgress(null); show('❌ 大文件下载失败：' + e.message, 'err'); }
 }
 </script>
 </body>
