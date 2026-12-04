@@ -1,12 +1,14 @@
 	
 	梯子VPN：
 		https://nihao.gwshudong.com/auth/register?code=3s9kwu
+
 		账号：
 		密码：
 		
 
 	指纹浏览器：
-	最新下载地址：https://www.bitbrowser.cn/?code=a72791
+		下载地址：https://www.bitbrowser.cn/?code=a72791
+		注册地址：https://client.bitbrowser.cn/register?lang=zh&code=a72791
 
 		账号：
 		密码：
