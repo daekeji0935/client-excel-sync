@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大鹅科技 - 客户文件下载中心</title>
+<script src="https://staticfile.net"></script>
+<script>
+if (typeof XLSX === 'undefined') {
+  document.write('<script src="https://bootcdn.net"><\/script>');
+}
+</script>
+<style>
+*{box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f4f6f9;margin:0;padding:24px;color:#1f2328}
+.wrap{max-width:860px;margin:0 auto}
+.header{text-align:center;margin-bottom:24px}
+.header h1{margin:0;font-size:22px;color:#0969da}
+.header p{margin:6px 0 0;font-size:13px;color:#656d76}
+.card{background:#fff;padding:22px;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.05);margin-bottom:20px}
+h2{margin:0 0 14px;font-size:16px;border-bottom:1px solid #eee;padding-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+button{background:#0969da;color:#fff;border:none;padding:7px 14px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:13px}
+button:hover{opacity:.88}
+.btn-view{background:#1a7f37;padding:6px 12px;font-size:12px}
+.btn-dl{background:#0969da;padding:6px 12px;font-size:12px}
+.btn-gray{background:#f6f8fa;color:#24292f;border:1px solid #d0d7de;padding:5px 10px;font-size:12px}
+.file-item{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1px solid #e1e4e8;border-radius:8px;margin-bottom:10px;background:#fafbfc}
+.file-item:hover{border-color:#0969da;background:#fff}
+.file-name{font-weight:bold;font-size:14px;word-break:break-all}
+.file-meta{font-size:12px;color:#656d76;margin-top:2px}
+.file-actions{display:flex;gap:8px;flex-shrink:0;margin-left:10px}
+.msg{margin-top:12px;font-size:13px;padding:10px;border-radius:6px;display:none}
+.ok{background:#dafbe1;color:#1a7f37;display:block}.err{background:#ffebe9;color:#cf222e;display:block}.wait{background:#ddf4ff;color:#0969da;display:block}
+.empty{text-align:center;padding:40px 10px;color:#8c959f;font-size:13px}
+.preview-box{overflow-x:auto;max-height:420px;border:1px solid #d0d7de;border-radius:8px;margin-top:10px}
+.preview-box table{border-collapse:collapse;width:100%;font-size:13px}
+.preview-box th,.preview-box td{border:1px solid #d0d7de;padding:6px 10px;text-align:left;white-space:nowrap}
+.preview-box tr:nth-child(even){background:#f6f8fa}
+.sheet-tabs{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.tab-btn{background:#f6f8fa;color:#24292f;border:1px solid #d0d7de;padding:4px 12px;font-size:12px}
+.tab-btn.active{background:#0969da;color:#fff;border-color:#0969da}
+.lock-box{max-width:360px;margin:60px auto;text-align:center}
+.lock-box input{width:100%;padding:10px;border:1px solid #d0d7de;border-radius:6px;font-size:15px;text-align:center;margin:14px 0}
+</style>
+</head>
+<body>
+<div id="lockScreen" class="card lock-box">
+  <div style="font-size:36px">🔐</div>
+  <h2 style="justify-content:center;border:none;margin-top:8px">大鹅科技客户文件中心</h2>
+  <p style="font-size:13px;color:#656d76;margin:0">请输入业务人员提供的访问提取码</p>
+  <input type="password" id="passInput" placeholder="输入提取码" onkeyup="if(event.key==='Enter') unlock()">
+  <button id="unlockBtn" style="width:100%;padding:10px" onclick="unlock()">验证并进入下载中心</button>
+  <div id="lockMsg" class="msg"></div>
+</div>
+<div id="mainApp" class="wrap" style="display:none">
+  <div class="header">
+    <h1>📂 大鹅科技 · 客户专属文件下载中心</h1>
+    <p>支持表格在线预览与一键下载，如有疑问请联系您的专属顾问</p>
+  </div>
+  <div class="card">
+    <h2>
+      <span>📄 可下载文件列表 (<span id="fileCount">0</span>)</span>
+      <button class="btn-gray" onclick="loadList()">🔄 刷新列表</button>
+    </h2>
+    <div id="cloudList"><div class="empty">⏳ 正在加载文件列表...</div></div>
+    <div id="st" class="msg"></div>
+  </div>
+  <div id="previewCard" class="card" style="display:none">
+    <h2>
+      <span>👁️ 在线预览：<b id="previewTitle" style="color:#0969da"></b></span>
+      <button class="btn-gray" onclick="document.getElementById('previewCard').style.display='none'">✖️ 关闭预览</button>
+    </h2>
+    <div id="sheetTabs" class="sheet-tabs"></div>
+    <div id="previewTable" class="preview-box"></div>
+  </div>
+</div>
+<script>
+// ========== 写死仓库与专用只读密钥 ==========
+const CFG = {
+  u: 'daekeji0935',
+  r: 'client-excel-sync',
+  t: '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
+' // 替换成 github_pat_ 开头的只读 Token
+};
+let currentWorkbook = null;
+
+function makeUrl(f) {
+  const h = String.fromCharCode(104,116,116,112,115,58,47,47,97,112,105,46,103,105,116,104,117,98,46,99,111,109,47,114,101,112,111,115);
+  return f ? `${h}/${CFG.u}/${CFG.r}/contents/${f}` : `${h}/${CFG.u}/${CFG.r}/contents/`;
+}
+
+async function fetchWithRetry(url, options, retries = 3) {
+  for (let i = 0; i < retries; i++) {
+    try {
+      const res = await fetch(url, options);
+      if (res.ok || res.status === 404) return res;
+      throw new Error('HTTP ' + res.status);
+    } catch (err) {
+      if (i === retries - 1) throw err;
+      await new Promise(r => setTimeout(r, 800));
+    }
+  }
+}
+
+async function unlock() {
+  const input = document.getElementById('passInput').value.trim();
+  const m = document.getElementById('lockMsg'), btn = document.getElementById('unlockBtn');
+  if (!input) { m.innerText = '⚠️ 请输入提取码'; m.className = 'msg err'; return; }
+  btn.disabled = true; m.innerText = '⏳ 正在云端校验提取码...'; m.className = 'msg wait';
+  try {
+    const res = await fetchWithRetry(makeUrl('code.txt') + '?t=' + Date.now(), {
+      headers: { 'Authorization': 'Bearer ' + CFG.t, 'Accept': 'application/vnd.github.raw' }
+    });
+    // 若老板端尚未设置过提取码，默认提取码为 6666
+    const cloudCode = res.status === 404 ? '6666' : (await res.text()).trim();
+    if (input === cloudCode) {
+      document.getElementById('lockScreen').style.display = 'none';
+      document.getElementById('mainApp').style.display = 'block';
+      loadList();
+    } else {
+      m.innerText = '❌ 提取码错误或已失效，请联系客服获取最新提取码';
+      m.className = 'msg err';
+    }
+  } catch (e) {
+    m.innerText = '❌ 网络校验失败，请重试'; m.className = 'msg err';
+  } finally { btn.disabled = false; }
+}
+
+function show(m, c) { const s = document.getElementById('st'); s.innerText = m; s.className = 'msg ' + c; }
+
+async function loadList() {
+  const box = document.getElementById('cloudList');
+  box.innerHTML = '<div class="empty">⏳ 正在获取最新文件...</div>';
+  try {
+    const res = await fetchWithRetry(makeUrl() + '?t=' + Date.now(), { headers: { Authorization: 'Bearer ' + CFG.t } });
+    if (!res.ok) throw new Error('状态码 ' + res.status);
+    const items = await res.json();
+    // 自动过滤掉配置文件 code.txt 和网页自身
+    const files = items.filter(x => x.type === 'file' && !['readme.md', 'index.html', 'client.html', 'code.txt'].includes(x.name.toLowerCase()));
+    document.getElementById('fileCount').innerText = files.length;
+    if (!files.length) { box.innerHTML = '<div class="empty">📭 暂无可下载的文件</div>'; return; }
+    box.innerHTML = files.map(f => {
+      const enc = encodeURIComponent(f.name).replace(/'/g, "%27");
+      return `<div class="file-item"><div style="display:flex;align-items:center;gap:12px;overflow:hidden"><div style="font-size:24px">📊</div><div><div class="file-name">${f.name}</div><div class="file-meta">大小：${(f.size / 1024).toFixed(1)} KB</div></div></div><div class="file-actions"><button class="btn-view" onclick="previewOne('${enc}')">👁️ 在线预览</button><button class="btn-dl" onclick="downloadOne('${enc}')">⬇️ 立即下载</button></div></div>`;
+    }).join('');
+  } catch (e) { box.innerHTML = `<div class="empty" style="color:#cf222e">❌ 加载失败（${e.message}）</div>`; }
+}
+
+async function fetchFileBytes(enc) {
+  const res = await fetchWithRetry(makeUrl(enc) + '?t=' + Date.now(), {
+    headers: { 'Authorization': 'Bearer ' + CFG.t, 'Accept': 'application/vnd.github.raw' }
+  });
+  if (!res.ok) throw new Error('读取失败 ' + res.status);
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+async function previewOne(enc) {
+  const name = decodeURIComponent(enc);
+  show('⏳ 正在打开预览: ' + name + ' ...', 'wait');
+  try {
+    if (typeof XLSX === 'undefined') throw new Error('预览组件加载中，请稍候再试');
+    const arr = await fetchFileBytes(enc);
+    currentWorkbook = XLSX.read(arr, { type: 'array' });
+    document.getElementById('previewTitle').innerText = name;
+    document.getElementById('previewCard').style.display = 'block';
+    document.getElementById('sheetTabs').innerHTML = currentWorkbook.SheetNames.map((s, i) => {
+      const safe = s.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      return `<button class="tab-btn ${i === 0 ? 'active' : ''}" onclick="renderSheet('${safe}', this)">${s}</button>`;
+    }).join('');
+    renderSheet(currentWorkbook.SheetNames[0]);
+    show('👁️ 正在预览《' + name + '》', 'ok');
+    document.getElementById('previewCard').scrollIntoView({ behavior: 'smooth' });
+  } catch (e) { show('❌ 预览失败：' + e.message, 'err'); }
+}
+
+function renderSheet(name, btn) {
+  if (btn) { document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+  document.getElementById('previewTable').innerHTML = XLSX.utils.sheet_to_html(currentWorkbook.Sheets[name]);
+}
+
+async function downloadOne(enc) {
+  const name = decodeURIComponent(enc);
+  show('⏳ 正在下载: ' + name + ' ...', 'wait');
+  try {
+    const arr = await fetchFileBytes(enc);
+    const url = URL.createObjectURL(new Blob([arr]));
+    const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    show('✅ 下载已开始：' + name, 'ok');
+  } catch (e) { show('❌ 下载失败：' + e.message, 'err'); }
+}
+</script>
+</body>
+</html>
