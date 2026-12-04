@@ -2,13 +2,14 @@
 const CFG = {
   u: 'daekeji0935',
   r: 'client-excel-sync',
-  t: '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' // 替换成你的 github_pat_ 只读 Token
+  t: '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
+'
 };
 let currentWorkbook = null;
 
 function makeUrl(f) {
   const h = String.fromCharCode(104,116,116,112,115,58,47,47,97,112,105,46,103,105,116,104,117,98,46,99,111,109,47,114,101,112,111,115);
-  return f ? `${h}/${CFG.u}/${CFG.r}/contents/${f}` : `${h}/${CFG.u}/${CFG.r}/contents/`;
+  return f ? h + '/' + CFG.u + '/' + CFG.r + '/contents/' + f : h + '/' + CFG.u + '/' + CFG.r + '/contents/';
 }
 
 async function fetchWithRetry(url, options, retries = 3) {
@@ -46,6 +47,7 @@ async function unlock() {
     m.innerText = '❌ 网络校验失败，请重试'; m.className = 'msg err';
   } finally { btn.disabled = false; }
 }
+
 function show(m, c) { const s = document.getElementById('st'); s.innerText = m; s.className = 'msg ' + c; }
 
 async function loadList() {
@@ -60,9 +62,9 @@ async function loadList() {
     if (!files.length) { box.innerHTML = '<div class="empty">📭 暂无可下载的文件</div>'; return; }
     box.innerHTML = files.map(f => {
       const enc = encodeURIComponent(f.name).replace(/'/g, "%27");
-      return `<div class="file-item"><div style="display:flex;align-items:center;gap:12px;overflow:hidden"><div style="font-size:24px">📊</div><div><div class="file-name">${f.name}</div><div class="file-meta">大小：${(f.size / 1024).toFixed(1)} KB</div></div></div><div class="file-actions"><button class="btn-view" onclick="previewOne('${enc}')">👁️ 在线预览</button><button class="btn-dl" onclick="downloadOne('${enc}')">⬇️ 立即下载</button></div></div>`;
+      return '<div class="file-item"><div style="display:flex;align-items:center;gap:12px;overflow:hidden"><div style="font-size:24px">📊</div><div><div class="file-name">' + f.name + '</div><div class="file-meta">大小：' + (f.size / 1024).toFixed(1) + ' KB</div></div></div><div class="file-actions"><button class="btn-view" onclick="previewOne(\'' + enc + '\')">👁️ 在线预览</button><button class="btn-dl" onclick="downloadOne(\'' + enc + '\')">⬇️ 立即下载</button></div></div>';
     }).join('');
-  } catch (e) { box.innerHTML = `<div class="empty" style="color:#cf222e">❌ 加载失败（${e.message}）</div>`; }
+  } catch (e) { box.innerHTML = '<div class="empty" style="color:#cf222e">❌ 加载失败（' + e.message + '）</div>'; }
 }
 
 async function fetchFileBytes(enc) {
@@ -84,7 +86,7 @@ async function previewOne(enc) {
     document.getElementById('previewCard').style.display = 'block';
     document.getElementById('sheetTabs').innerHTML = currentWorkbook.SheetNames.map((s, i) => {
       const safe = s.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-      return `<button class="tab-btn ${i === 0 ? 'active' : ''}" onclick="renderSheet('${safe}', this)">${s}</button>`;
+      return '<button class="tab-btn ' + (i === 0 ? 'active' : '') + '" onclick="renderSheet(\'' + safe + '\', this)">' + s + '</button>';
     }).join('');
     renderSheet(currentWorkbook.SheetNames[0]);
     show('👁️ 正在预览《' + name + '》', 'ok');
